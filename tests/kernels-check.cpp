@@ -76,6 +76,21 @@ int main() {
             continue;
         }
         const Kernels & plain = plain_kernels();
+        if (p == Precision::F32) {
+            constexpr int frames = 1027, channels = 97;
+            std::vector<float> actual(frames * channels), alpha(channels), inverse(channels);
+            for (int channel = 0; channel < channels; ++channel) {
+                alpha[channel] = 0.5f + channel / 100.0f;
+                inverse[channel] = 1.0f / alpha[channel];
+            }
+            for (size_t index = 0; index < actual.size(); ++index) actual[index] = (int(index % 251) - 125) / 100.0f;
+            auto expected = actual;
+            fast.snake(actual.data(), frames, channels, alpha.data(), inverse.data());
+            plain.snake(expected.data(), frames, channels, alpha.data(), inverse.data());
+            const bool pass = snr(actual, expected) >= 100;
+            ok = ok && pass;
+            std::printf("snake uneven chunks %s\n", pass ? "ok" : "FAILED");
+        }
         for (DType type : {DType::F32, DType::F16, DType::Q8_0}) {
             // in 96 and 1280 are whole blocks; 70 is not, as the speaker encoder's 1996 is not.
             struct Shape {
@@ -83,7 +98,10 @@ int main() {
                 int64_t in, out, k, dilation, stride, t;
             };
             for (const Shape & s : {Shape{"linear", 1280, 200, 1, 1, 0, 37}, Shape{"linear", 70, 33, 1, 1, 0, 13}, Shape{"conv k7 d3", 96, 64, 7, 3, 0, 50},
-                                    Shape{"transposed s4", 96, 48, 8, 0, 4, 21}}) {
+                                    Shape{"transposed s4", 96, 48, 8, 0, 4, 21}, Shape{"transposed s3", 32, 7, 6, 0, 3, 5},
+                                    Shape{"short conv", 32, 6, 7, 3, 0, 2}, Shape{"mono", 32, 1, 3, 1, 0, 7},
+                                    Shape{"single frame", 1280, 129, 1, 1, 0, 1}, Shape{"long dilated", 32, 7, 7, 9, 0, 2051},
+                                    Shape{"long upsample", 32, 9, 20, 0, 10, 209}}) {
                 if (type == DType::Q8_0 && (s.in * s.out * s.k) % kQ8Block != 0) continue;
                 if (type == DType::Q8_0 && s.in % kQ8Block != 0) continue;
                 Weight w = weight(type, s.in, s.out, s.k, g);

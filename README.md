@@ -48,6 +48,8 @@ curl -fsSL https://raw.githubusercontent.com/nyosegawa/irodori-cpu/main/install.
 
 ソースからビルドするには、CMake と C++17 のコンパイラを用意して `cmake -B build && cmake --build build -j` を実行します。
 
+ARM64 の Linux と Android では、内積命令が使えるときに NEON 版を自動で選びます。Termux では `pkg install clang cmake ninja` のあと、`cmake -S . -B build/arm -G Ninja && cmake --build build/arm --target irodori-cpu -j2` でビルドします。起動時に `kernels: neon-dotprod` と出れば NEON 版です。
+
 ## クイックスタート
 
 ```sh
@@ -128,7 +130,7 @@ GCP の c4d-highcpu-4(AMD EPYC 9B45、4 vCPU)で20文(約150秒分)を読ませ�
 | CER(qwen3-asr-1.7b で聞き取り)、MF / v5-Small | 1.74% / 1.00% | 1.82% / 1.08% | 1.16% / 0.91% |
 | ピークメモリ、MF | 3.1 GiB | 3.0 GiB | 2.4 GiB |
 
-同じ CPU で speech.cpp の worker を動かすと、v5-Small-MF は0.374、v5-Small の40ステップは0.094でした。`bf16` には AVX512_BF16 が、`int8` には AVX512_VNNI が必要です。照合の結果は [docs/accuracy.md](docs/accuracy.md) にあります。
+同じ CPU で speech.cpp の worker を動かすと、v5-Small-MF は0.374、v5-Small の40ステップは0.094でした。AVX-512 版では `bf16` には AVX512_BF16 が、`int8` には AVX512_VNNI が必要です。照合の結果は [docs/accuracy.md](docs/accuracy.md) にあります。
 
 ## ドキュメント
 

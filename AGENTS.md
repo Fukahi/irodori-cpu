@@ -321,6 +321,47 @@ development machine (2026-12-12): the median F0 and spectral centroid of the voi
 The caption sets the kind of voice, and the seed moves its pitch by about 15% and its timbre, so candidates differ
 within the caption. A voice file from one 12.04 s candidate is 39,168 bytes.
 
+### Pixel 8a, ARM64 (2026-12-12)
+
+Base 9f0f631 plus local changes, Tensor G3 (asimd, asimddp), Termux Clang 21.1.8, RelWithDebInfo.
+`products-bench 4` multiplies 128 rows by a 1280 by 1280 Q8_0 matrix, excluding packing. Alternate
+`IRODORI_KERNELS=plain` and automatic `neon-dotprod` three times at each `IRODORI_PRECISION`, discard the first
+call per process, compare the medians of the three process medians. Plain is serial. INT8: 56.576 vs 5.868 ms;
+f32: 112.122 vs 11.195 ms. Peak reported RSS across runs 11388 KiB. PRoot reports static btime 1680020856
+and 92 steal ticks, not usable host counters. `kernels-check` passed 60 cases including all int8 outputs equal.
+
+One `say` of こんにちは。 with v5-Small-MF Q8_0, int8, 4 threads, seed 42, no voice: 1.12 s audio,
+0.999 s text, 4.784 s sampling, 2.943 s codec, 10.68 s including startup, peak RSS 795632 KiB.
+No end-to-end plain or official model comparison; the matrix speedups do not measure synthesis speedups.
+
+Follow-up on the same device and build settings: `IRODORI_PRECISION=int8 taskset -c 6 build/arm/products-bench 1 1`,
+five alternating runs, median of the three warm batches of 128 calls per run. For one frame, using one lane rather
+than repeating the frame four times cut the median per call from 0.437 to 0.205 ms (peak RSS 6424 KiB).
+All 69 kernel cases passed. The same 4-thread `say` took 8.313 s excluding startup and produced identical WAV bytes
+to the preceding NEON build. End-to-end timings varied too much to claim a synthesis speedup.
+
+Optional `IRODORI_I8MM=1`, same device, base and flags plus i8mm. Alternating `neon-dotprod` / `neon-i8mm`
+on CPU 6, `IRODORI_PRECISION=int8 products-bench 1 FRAMES`, three medians of three warm batches: 28 frames
+1.519 / 1.175 ms, 128 frames 7.747 / 5.305 ms (peak 8264 KiB). Both paths passed 69 kernel checks.
+Three alternating `say` runs with the same settings as above on CPUs 4-7, median wall time including startup:
+こんにちは。 (1.12 s) 4.140 / 4.566 s; 今日はいい天気ですね。散歩に行きましょう。 (3.72 s) 17.750 / 18.072 s.
+Peak RSS 999228 / 1017608 KiB. Both WAVs matched byte for byte. Keep dot product as default: prepacking
+activation tiles improved isolated products but not time to audio.
+
+Decoder follow-up on the same Pixel, `neon-dotprod`, 4 threads on CPUs 4-7, same two texts, INT8, seed 42,
+no voice. Split large INT8 convolutions by 128 output rows instead of channels and Snake by frame ranges.
+Three alternating runs, before / after medians in seconds:
+
+| Text | Codec | Wall including startup | Peak RSS across runs (KiB) |
+| --- | --- | --- | --- |
+| 1.12 s | 2.126 / 1.752 | 5.652 / 5.869 | 798892 / 798852 |
+| 3.72 s | 6.417 / 4.552 | 11.135 / 9.597 | 999248 / 999864 |
+
+Codec time decreased in every pair. Wall times overlapped, so the benefit for an entire request is less certain.
+Decoding 93 frames of synthetic latent (mt19937 seed 42, standard normal floats) alone took 5.2008 / 3.9082 s
+at the median of three alternating runs. Float samples matched byte for byte, as did both real WAVs.
+Both NEON paths passed 88 checks including uneven Snake chunks, dilation 9 and stride 10 across tile boundaries.
+
 ### Open questions
 
 - f32 became 1.5% slower than cf00caf during the cleanup before the precisions (above); the cause is not found.

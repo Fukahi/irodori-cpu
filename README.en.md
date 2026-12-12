@@ -48,6 +48,8 @@ It is then run as `~/.local/bin/irodori-cpu`. Running the line again updates it 
 
 To build from source, run `cmake -B build && cmake --build build -j` with CMake and a C++17 compiler.
 
+On ARM64 Linux and Android, CPUs with dot-product instructions automatically use NEON. In Termux run `pkg install clang cmake ninja`, then `cmake -S . -B build/arm -G Ninja && cmake --build build/arm --target irodori-cpu -j2`. Look for `kernels: neon-dotprod` at startup.
+
 ## Quick start
 
 ```sh
@@ -128,7 +130,7 @@ Measured on a GCP c4d-highcpu-4 (AMD EPYC 9B45, 4 vCPU) with 20 sentences (about
 | CER heard by qwen3-asr-1.7b, MF / v5-Small | 1.74% / 1.00% | 1.82% / 1.08% | 1.16% / 0.91% |
 | Peak memory, MF | 3.1 GiB | 3.0 GiB | 2.4 GiB |
 
-speech.cpp's worker on the same CPU made 0.374 with v5-Small-MF and 0.094 with v5-Small at 40 steps. `bf16` needs AVX512_BF16 and `int8` needs AVX512_VNNI. [docs/accuracy.md](docs/accuracy.md) has the checks (in Japanese).
+speech.cpp's worker on the same CPU made 0.374 with v5-Small-MF and 0.094 with v5-Small at 40 steps. On the AVX-512 path, `bf16` needs AVX512_BF16 and `int8` needs AVX512_VNNI. [docs/accuracy.md](docs/accuracy.md) has the checks (in Japanese).
 
 ## Documentation
 

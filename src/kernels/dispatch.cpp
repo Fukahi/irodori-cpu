@@ -3,11 +3,17 @@
 #include <thread>
 
 #include "kernels.h"
+#ifdef IRODORI_NEON
+#include <sys/auxv.h>
+#include <asm/hwcap.h>
+#endif
 
 namespace irodori {
 
 #if defined(__x86_64__)
 const Kernels & avx512_kernels();
+#elif defined(IRODORI_NEON)
+Kernels neon_kernels(bool matrix);
 #endif
 
 const char * precision_name(Precision p) {
@@ -54,6 +60,20 @@ Kernels select_kernels(Precision p, const char ** why) {
         k = avx512_kernels();
     } else if (why) {
         *why = "the CPU lacks AVX-512F, BW or VL, so the plain kernels run, far slower";
+    }
+#elif defined(IRODORI_NEON)
+    if (getauxval(AT_HWCAP) & HWCAP_ASIMDDP) {
+        const char * requested = std::getenv("IRODORI_I8MM");
+        const bool matrix = p == Precision::Int8 && requested && std::string(requested) == "1";
+#ifdef HWCAP2_I8MM
+        if (matrix && !(getauxval(AT_HWCAP2) & HWCAP2_I8MM)) throw std::runtime_error("IRODORI_I8MM=1 requires ARM i8mm");
+#else
+        if (matrix) throw std::runtime_error("this build cannot detect ARM i8mm");
+#endif
+        k = neon_kernels(matrix);
+        if (why) *why = matrix ? "the CPU has NEON, dot product and i8mm" : "the CPU has NEON and dot product";
+    } else if (why) {
+        *why = "no ARM dot product, running slower plain kernels";
     }
 #else
     if (why) *why = "no kernels for this ISA yet, so the plain kernels run, far slower";
