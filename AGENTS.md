@@ -84,6 +84,7 @@ Muse. Earlier versions of the model are not read.
   `IRODORI_PRECISION=bf16` or `int8`; `tests/meta.h` reads a dump's `meta.json` and `tests/bounds.h` holds each
   precision's bounds. `kernels-check` compares the CPU's kernels with the plain ones at every precision and weight type.
 - `tools/gguf-dump`: a GGUF file's keys and tensors.
+- `skills/`: the agent skills; `.claude/skills` and `.agents/skills` link to it.
 - `bench/`: measurements: `speechcpp-baseline.sh` (speech.cpp's worker on v5-Small-MF), `small-runs.sh` (v5-Small
   against speech.cpp's worker, and v5-Small-MF again), `muse-worker.sh` (this worker on Muse's VM),
   `worker-bench.py` (a worker given one request after another, summing its stages), `timed.py` (wall time, peak memory and
@@ -277,6 +278,14 @@ product's input is rounded or quantized once, so the products gain less than the
 codec's snakes take the same time at every precision. Run alternately with cf00caf's worker, before the precisions, f32 is
 1.5% slower (RTFx 2.18 against 2.22 on v5-Small-MF, sampling and codec alike); the cause is not yet found.
 
+### Open questions
+
+- f32 became 1.5% slower than cf00caf during the cleanup before the precisions (above); the cause is not found.
+- int8's products run at 29 to 46% of vpdpbusd's peak, bf16's at 43 to 66% of vdpbf16ps's (above).
+- On mf-long the predicted length is 611 frames where the official code gives 610.
+- Muse's own RTFx at each precision is not measured yet; from the 1.5-CPU runs and Muse's slower threads it is
+  expected near 0.74 at f32 and 1.4 at int8 for v5-Small-MF.
+
 ## Code
 
 - Comments are English, few, and say only what the code cannot: a quirk and the failure it causes, a measured value with
@@ -290,4 +299,16 @@ codec's snakes take the same time at every precision. Run alternately with cf00c
 - Commit to main as the work goes, with one English sentence in the imperative and a body that says what and why.
 - The README is short and Japanese first; README.en.md follows it. What a user looks up goes to docs/, in Japanese;
   what a developer needs, the measurements included, stays in this file.
-- A release: raise the version in CMakeLists.txt, commit, and push the tag `v<version>`; the workflow publishes it.
+- A release: raise the version in CMakeLists.txt, commit, and push the tag `v<version>`; the workflow publishes it
+  (`release` skill).
+
+## Skills
+
+Skills live in `skills/`. Whenever a task matches one, use it; each holds steps these rules do not repeat.
+
+- `irodori-cpu`: for the people who use irodori-cpu, and their agents on Muse: installing it, making a voice file,
+  reading a sentence or a long text aloud. It is what the README's Muse section points to; keep it true to the
+  release.
+- `release`: the version, the tag, and checking the published release with install.sh and `update`.
+- `docs`: a change that alters what a user does or sees, and writing README.md, README.en.md or `docs/`.
+- `speed-up`: making a stage faster or smaller, checking its output, timing it, and measuring on Muse.

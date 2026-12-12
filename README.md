@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/images/banner.png" alt="irodori-cpu" width="768"></p>
 
 <p align="center">
-  Irodori-TTS v5 を CPU だけで動かす音声合成ランタイム
+  CPU だけで動く Irodori-TTS 向けの高速ランタイム。Muse でも使えます
 </p>
 
 <p align="center">
@@ -72,8 +72,10 @@ irodori-cpu say irodori-tts-v5 --voice none --voice-caption "落ち着いた低�
 Muse の VM で使うときは、エージェントに次のように頼みます。
 
 ```text
-https://github.com/nyosegawa/irodori-cpu をインストールして、voice.wav の声で「今日はいい天気ですね。」と読み上げて。結果は out.wav に保存して。
+https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL.md を読んで、voice.wav の声で「今日はいい天気ですね。」と読み上げて。結果は out.wav に保存して。
 ```
+
+エージェントはこの [skill](skills/irodori-cpu/SKILL.md) を読み、インストールから読み上げまでを進めます。長い文章も1文ずつ読んで、1つのファイルにまとめます。
 
 Muse の VM は 4 vCPU ですが、実際に使える CPU は1.5個分ほどです。メモリは5.5 GiB ほどです。次の点に気をつけてください。
 

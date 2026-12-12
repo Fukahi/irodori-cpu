@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/images/banner.png" alt="irodori-cpu" width="768"></p>
 
 <p align="center">
-  A speech synthesis runtime that runs Irodori-TTS v5 on the CPU alone
+  A fast runtime for Irodori-TTS that runs on the CPU alone. It works on Muse too
 </p>
 
 <p align="center">
@@ -72,8 +72,10 @@ Where the CPU time is capped, as in a container, fewer `--threads` than logical 
 On Muse's VM, ask the agent like this:
 
 ```text
-Install https://github.com/nyosegawa/irodori-cpu, speak 「今日はいい天気ですね。」 in the voice of voice.wav, and save it as out.wav.
+Read https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL.md, then speak 「今日はいい天気ですね。」 in the voice of voice.wav and save it as out.wav.
 ```
+
+The agent reads this [skill](skills/irodori-cpu/SKILL.md) and takes it from installing to speaking. A long text is read a sentence at a time into one file.
 
 Muse's VM has 4 vCPUs, but only about 1.5 CPUs of them can be used, and about 5.5 GiB of memory. Keep in mind:
 

@@ -1,10 +1,10 @@
 # worker のプロトコル
 
-`irodori-cpu worker MODEL` は、標準入力から JSON を 1 行に 1 つずつ読み、標準出力に 1 行に 1 つずつ答えます。形式は speech.cpp の `speech worker` の音声合成と同じです。動作の記録は標準エラー出力に書きます。
+`irodori-cpu worker MODEL` は、標準入力から JSON を1行に1つずつ読み、標準出力に1行に1つずつ答えます。形式は speech.cpp の `speech worker` の音声合成と同じです。動作の記録は標準エラー出力に書きます。
 
 ## 起動したとき
 
-モデルを読み終えると、`ready` の行を 1 つ書きます。
+モデルを読み終えると、`ready` の行を1つ書きます。
 
 ```json
 {"type":"ready","protocol":4,"defaults":{"steps":8},"model":{"name":"Irodori-TTS-v5-Small-MF","sample_rate":48000,"voices":["me","none"]}}
@@ -22,18 +22,18 @@
 {"type":"synthesize","id":"1","text":"こんにちは。","voice":"me","seed":3,"instructions":"明るく元気な話し方"}
 ```
 
-`id`(文字列)、`text`、`voice` が必要で、ほかの項目は [options.md](options.md) のリクエストのオプションです。リクエストは受け取った順に 1 つずつ処理します。`{"type":"cancel","id":"1"}` は読み飛ばします。
+`id`(文字列)、`text`、`voice` が必要で、ほかの項目は [options.md](options.md) のリクエストのオプションです。リクエストは受け取った順に1つずつ処理します。`{"type":"cancel","id":"1"}` は読み飛ばします。
 
 ## 答え
 
-音声は `chunk` の行で、1 秒分(48000 サンプル)ずつ送ります。`pcm` は 16 ビット符号付き、リトルエンディアン、モノラルのサンプルを base64 にしたもので、サンプリングレートは `ready` の `sample_rate` です。
+音声は `chunk` の行で、1秒分(48000サンプル)ずつ送ります。`pcm` は16ビット符号付き、リトルエンディアン、モノラルのサンプルを base64 にしたもので、サンプリングレートは `ready` の `sample_rate` です。
 
 ```json
 {"type":"chunk","id":"1","seq":0,"pcm":"..."}
 {"type":"end","id":"1","seed":3,"samples":91200,"stop":"complete","frames":48,"text_seconds":0.05,"sampling_seconds":0.31,"codec_seconds":0.62,"stages":{...}}
 ```
 
-`end` は、使った乱数の種、サンプル数、各段階にかかった時間を返します。リクエストを処理できなかったときは、`chunk` と `end` の代わりに `error` の行を 1 つ書き、次のリクエストを待ちます。
+`end` は、使った乱数の種、サンプル数、各段階にかかった時間を返します。リクエストを処理できなかったときは、`chunk` と `end` の代わりに `error` の行を1つ書き、次のリクエストを待ちます。
 
 ```json
 {"type":"error","id":"1","error":{"code":"invalid_argument","option":"voice","message":"no voice named you was added"}}
