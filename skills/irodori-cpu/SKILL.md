@@ -21,9 +21,10 @@ IRODORI=$HOME/.local/bin/irodori-cpu
 Call it by that full path: `~/.local/bin` is often not on the PATH of the shell an agent runs. `"$IRODORI" update`
 installs a newer release.
 
-On Muse, only `/home/hatch` survives a replaced VM. Keep the voice files and the speech you make under it. If `$HOME`
-is not under `/home/hatch`, also run `export SPEECH_MODEL_DIR=/home/hatch/irodori-models` before each command, so that
-the model (1.65 GB) is not fetched again.
+On Muse, only `/home/hatch` survives a replaced VM. Write the voice files and the speech under it, at the path the user
+names or else `/home/hatch/out.wav` (`/home/hatch/out-2.wav` and on, so that nothing is overwritten). If `$HOME` is not
+under `/home/hatch`, also run `export SPEECH_MODEL_DIR=/home/hatch/irodori-models` before each command, so that the
+model (1.65 GB) is not fetched again.
 
 ## 2. Choose the model
 
@@ -37,6 +38,19 @@ ahead.
 
 ## 3. The voice
 
+Choose by what the user gave, and never assume a file the user did not give:
+
+| The user gave | Use |
+|---|---|
+| nothing about the voice | `irodori-tts-v5-mf --voice none`: the model picks a voice |
+| a recording (attached, or a path they named) | a voice file made from it, as below |
+| a voice in words (「落ち着いた低い男性の声で」) | `irodori-tts-v5 --voice none --voice-caption "落ち着いた低い男性の声"` |
+| a voice file (`.voice.gguf`) | it, as it is |
+
+An attached file is wherever the chat put it; use the path it gives, and if you cannot find the file, ask for it rather
+than speaking in another voice. Before a long text in the model's voice, say that each run may pick another voice, and
+ask whether to settle one first (the last bullet below).
+
 - **From a recording.** `"$IRODORI" voice REC.wav VOICE.voice.gguf`. The recording is a WAVE file of one person
   speaking clearly, without music or other voices, up to 120 s. Convert another format first if ffmpeg is there
   (`ffmpeg -i rec.m4a -ac 1 rec.wav`); otherwise ask the user for a WAVE file.
@@ -49,9 +63,11 @@ ahead.
 ## 4. A sentence or a short text
 
 ```sh
-"$IRODORI" say irodori-tts-v5-mf --voice VOICE.voice.gguf --threads 2 --precision int8 \
-  --text "今日はいい天気ですね。" -o out.wav
+"$IRODORI" say irodori-tts-v5-mf --voice none --threads 2 --precision int8 \
+  --text "今日はいい天気ですね。" -o /home/hatch/out.wav
 ```
+
+With a recording's voice, `--voice /home/hatch/me.voice.gguf` in place of `--voice none`.
 
 - On Muse's VM give `--threads 2` and `--precision int8`: it has 4 vCPUs but runs only about 1.5 of them, and more
   threads run slower. Elsewhere, leave `--threads` out and use `--precision int8` for speed.
@@ -66,9 +82,12 @@ Run `scripts/read-aloud.py` (beside this file); it reads the text a sentence at 
 WAVE file with pauses between sentences and paragraphs:
 
 ```sh
-python3 <this skill>/scripts/read-aloud.py text.txt out.wav --voice VOICE.voice.gguf \
+python3 <this skill>/scripts/read-aloud.py /home/hatch/text.txt /home/hatch/out.wav --voice /home/hatch/me.voice.gguf \
   -- --threads 2 --precision int8
 ```
+
+Without a voice file, leave `--voice` out (it is `none`) and add `--seed 1` after `--`, so that every sentence is
+spoken from the same seed; a voice file keeps the voice steadier.
 
 Options after `--` apply to every sentence (`--instructions`, `--speed`, `--seed`). It splits a sentence that is too
 long at its commas. Run it in the foreground and wait: on Muse a process left in the background may stop when you end

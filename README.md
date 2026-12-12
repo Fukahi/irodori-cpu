@@ -69,13 +69,27 @@ irodori-cpu say irodori-tts-v5 --voice none --voice-caption "落ち着いた低�
 
 ## Muse で使う
 
-Muse の VM で使うときは、エージェントに次のように頼みます。
+Muse の VM で使うときは、エージェントに頼みます。最初は、何も用意しなくても試せます。
 
 ```text
-https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL.md を読んで、voice.wav の声で「今日はいい天気ですね。」と読み上げて。結果は out.wav に保存して。
+https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL.md を読んで、「今日はいい天気ですね。」と読み上げて。結果は /home/hatch/out.wav に保存して。
 ```
 
-エージェントはこの [skill](skills/irodori-cpu/SKILL.md) を読み、インストールから読み上げまでを進めます。長い文章も1文ずつ読んで、1つのファイルにまとめます。
+エージェントはこの [skill](skills/irodori-cpu/SKILL.md) を読み、irodori-cpu のインストールから読み上げまでを進めます。声はモデルが選びます。
+
+自分の声や好きな声で読ませるときは、先にその声の録音を Muse に渡します。1人が話している数秒から数十秒の録音を、WAVE ファイルで添付してください。そのうえで次のように頼みます。
+
+```text
+https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL.md を読んで、添付した録音の声で「今日はいい天気ですね。」と読み上げて。結果は /home/hatch/out.wav に保存して。
+```
+
+声を言葉で指定することもできます。この場合は v5-Small を使うので、MF より時間がかかります。
+
+```text
+https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL.md を読んで、落ち着いた低い男性の声で「今日はいい天気ですね。」と読み上げて。結果は /home/hatch/out.wav に保存して。
+```
+
+長い文章も、1文ずつ読んで1つのファイルにまとめます。
 
 Muse の VM は 4 vCPU ですが、実際に使える CPU は1.5個分ほどです。メモリは5.5 GiB ほどです。次の点に気をつけてください。
 
@@ -85,8 +99,8 @@ Muse の VM は 4 vCPU ですが、実際に使える CPU は1.5個分ほどで�
 - エージェントが作業を終えると、裏で動いているプロセスが止まることがあります。`worker` を動かし続けるより、そのつど `say` を使うほうが確実です。
 
 ```sh
-irodori-cpu say irodori-tts-v5-mf --voice me.voice.gguf --threads 2 --precision int8 \
-  --text "今日はいい天気ですね。" -o out.wav
+irodori-cpu say irodori-tts-v5-mf --voice none --threads 2 --precision int8 \
+  --text "今日はいい天気ですね。" -o /home/hatch/out.wav
 ```
 
 ## モデル

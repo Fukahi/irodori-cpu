@@ -69,13 +69,27 @@ Where the CPU time is capped, as in a container, fewer `--threads` than logical 
 
 ## On Muse
 
-On Muse's VM, ask the agent like this:
+On Muse's VM, ask the agent. The first try needs nothing prepared:
 
 ```text
-Read https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL.md, then speak 「今日はいい天気ですね。」 in the voice of voice.wav and save it as out.wav.
+Read https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL.md, then speak 「今日はいい天気ですね。」 and save it as /home/hatch/out.wav.
 ```
 
-The agent reads this [skill](skills/irodori-cpu/SKILL.md) and takes it from installing to speaking. A long text is read a sentence at a time into one file.
+The agent reads this [skill](skills/irodori-cpu/SKILL.md) and takes it from installing irodori-cpu to speaking. The model picks the voice.
+
+To speak in your own voice or a voice you like, first give Muse a recording of it: attach a WAVE file of one person speaking for a few seconds to a few tens of seconds. Then ask:
+
+```text
+Read https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL.md, then speak 「今日はいい天気ですね。」 in the voice of the attached recording and save it as /home/hatch/out.wav.
+```
+
+A voice can also be described in words. This uses v5-Small, which takes longer than MF:
+
+```text
+Read https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL.md, then speak 「今日はいい天気ですね。」 in a calm, low male voice and save it as /home/hatch/out.wav.
+```
+
+A long text is read a sentence at a time into one file.
 
 Muse's VM has 4 vCPUs, but only about 1.5 CPUs of them can be used, and about 5.5 GiB of memory. Keep in mind:
 
@@ -85,8 +99,8 @@ Muse's VM has 4 vCPUs, but only about 1.5 CPUs of them can be used, and about 5.
 - Once the agent finishes its work, processes running in the background may stop. Running `say` each time is surer than keeping a `worker` running.
 
 ```sh
-irodori-cpu say irodori-tts-v5-mf --voice me.voice.gguf --threads 2 --precision int8 \
-  --text "今日はいい天気ですね。" -o out.wav
+irodori-cpu say irodori-tts-v5-mf --voice none --threads 2 --precision int8 \
+  --text "今日はいい天気ですね。" -o /home/hatch/out.wav
 ```
 
 ## Models
