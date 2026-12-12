@@ -34,6 +34,8 @@ irodori-cpu runs v5-Small and v5-Small-MF of [Irodori-TTS](https://github.com/Ar
 
 It does not continue preceding speech, and it does not stream. One request makes up to 60 s of speech; the skill's `read-aloud.py` reads a long text a sentence at a time into one file.
 
+> To an agent: given this repository and asked to read text aloud or make a voice, read [skills/irodori-cpu/SKILL.md](skills/irodori-cpu/SKILL.md) and follow it.
+
 ## Install
 
 On x86-64 Linux (glibc 2.34 or later), run:
@@ -69,48 +71,23 @@ Where the CPU time is capped, as in a container, fewer `--threads` than logical 
 
 ## On Muse
 
-On Muse's VM, ask the agent. The first try needs nothing prepared:
+Give Muse's agent this repository's URL and what you want:
 
 ```text
-Read https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL.md, then speak 「今日はいい天気ですね。」 and save it as /home/hatch/out.wav.
+Speak 「今日はいい天気ですね。」 with https://github.com/nyosegawa/irodori-cpu.
 ```
 
-The agent reads this [skill](skills/irodori-cpu/SKILL.md) and takes it from installing irodori-cpu to speaking. The model picks the voice.
+The agent installs irodori-cpu, speaks the text and gives you the file. The speech and voices it makes stay in `/home/hatch/irodori/`, so a replaced VM does not lose them. Ask the same way the next time.
 
-To speak in your own voice or a voice you like, first give Muse a recording of it: attach a WAVE file of one person speaking for a few seconds to a few tens of seconds. Then ask:
+You can also ask:
 
-```text
-Read https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL.md, then speak 「今日はいい天気ですね。」 in the voice of the attached recording and save it as /home/hatch/out.wav.
-```
+- **Speak in your own voice.** Attach a WAVE recording of one person speaking for a few seconds to a few tens of seconds, and ask "With https://github.com/nyosegawa/irodori-cpu, keep the voice of this recording as 'my voice'"; then "With https://github.com/nyosegawa/irodori-cpu, read this in 'my voice'".
+- **Make a voice from words.** Ask "With https://github.com/nyosegawa/irodori-cpu, make a calm, low male voice". The agent makes five candidates; listen and choose one. Making them takes a few minutes.
+- **Read a long text.** Attach the text and ask "With https://github.com/nyosegawa/irodori-cpu, read this aloud".
 
-A voice can also be described in words. This uses v5-Small, which takes longer than MF:
+A person's voice cannot be imitated without their consent.
 
-```text
-Read https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL.md, then speak 「今日はいい天気ですね。」 in a calm, low male voice and save it as /home/hatch/out.wav.
-```
-
-A long text is read a sentence at a time into one file.
-
-You can also make a voice you like and keep using it. Ask like this, and the agent makes five candidate voices:
-
-```text
-Read https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL.md, then make candidates for a calm, low male voice.
-```
-
-Listen and choose one, and the agent keeps it in a voice file. From then on it speaks in that voice, fast. Making the candidates takes a few minutes.
-
-Muse's VM has 4 vCPUs, but only about 1.5 CPUs of them can be used, and about 5.5 GiB of memory. On a VM with an AMD EPYC 9D25 it made about 1.3 seconds of speech a second on short sentences (v5-Small-MF, int8, 2 threads). Some VMs have another CPU and run about half as fast. Keep in mind:
-
-- Give `--threads 2`. 4 threads run slower.
-- For speed, give `--precision int8`.
-- When the VM is replaced, the files outside `/home/hatch` are gone. Keep voice files and the speech you make under `/home/hatch`; irodori-cpu and the models go there already.
-- Once the agent finishes its work, processes running in the background may stop. Do not keep a `worker` running; finish the reading within one request.
-- Each `say` loads the model again, which takes 2 to 6 s more on Muse. For several sentences, the skill's `read-aloud.py` reads them in one go, faster.
-
-```sh
-irodori-cpu say irodori-tts-v5-mf --voice none --threads 2 --precision int8 \
-  --text "今日はいい天気ですね。" -o /home/hatch/out.wav
-```
+Muse's VM has 4 vCPUs, but only about 1.5 CPUs of them can be used. On a VM with an AMD EPYC 9D25 it made about 1.3 seconds of speech a second on short sentences (v5-Small-MF, int8, 2 threads). Some VMs have another CPU and run about half as fast.
 
 ## Models
 
