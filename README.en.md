@@ -32,7 +32,7 @@ irodori-cpu runs v5-Small and v5-Small-MF of [Irodori-TTS](https://github.com/Ar
 - **Used as speech.cpp's worker is.** It speaks the JSON Lines of `speech worker` and shares its voice files.
 - **Checked against the official code.** Every stage, from the text's normalization to the audio, is compared with the official implementation.
 
-It does not continue preceding speech or split long texts, and it does not stream.
+It does not continue preceding speech, and it does not stream. One request makes up to 60 s of speech; the skill's `read-aloud.py` reads a long text a sentence at a time into one file.
 
 ## Install
 
@@ -99,7 +99,7 @@ Read https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL
 
 Listen and choose one, and the agent keeps it in a voice file. From then on it speaks in that voice, fast. Making the candidates takes a few minutes.
 
-Muse's VM has 4 vCPUs, but only about 1.5 CPUs of them can be used, and about 5.5 GiB of memory. Keep in mind:
+Muse's VM has 4 vCPUs, but only about 1.5 CPUs of them can be used, and about 5.5 GiB of memory. On a VM with an AMD EPYC 9D25 it made about 1.3 seconds of speech a second on short sentences (v5-Small-MF, int8, 2 threads). Some VMs have another CPU and run about half as fast. Keep in mind:
 
 - Give `--threads 2`. 4 threads run slower.
 - For speed, give `--precision int8`.
