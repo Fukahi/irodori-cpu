@@ -120,6 +120,11 @@ Build with `cmake -B build && cmake --build build -j`.
   in 5.2 s, and in 7.2 s on a VM just replaced. v5-Small-MF ran at RTFx 0.82 in the voice `none` (the first request's
   text stage 0.83 s) and 1.18 with a voice file; v5-Small with a voice caption at 0.16, 4.2 s of it the text stage,
   which packs the caption encoder on the first caption.
+- Measured again by an agent on Muse with 0.1.1 (2026-12-12, AMD EPYC 9D25, booted 16:24:56, `--threads 2 --precision
+  int8`, the same 1.92 s sentence, one run after another): three `say` took 9.13, 3.91 and 3.52 s, their loads (the
+  wall time less the stages) 6.2, 2.4 and 2.1 s; the first, from disk, also spent 1.27 s in the text stage where the
+  others spent 0.06. A worker was then ready in 2.87 and 1.61 s. Against 0.1.0's warm 5.2 s, the warm load is 3.2
+  times faster, as packing is on the development machine; from disk it is still about 6 s. RTFx 1.25 to 1.31 warm.
 - Not yet confirmed: once the agent ends its turn, a process left running in the background (`nohup ... &`) stops
   within minutes, and the next turn may run on another VM. One `say` ends within the turn; a worker kept for later
   turns may not live to them.
@@ -323,8 +328,9 @@ within the caption. A voice file from one 12.04 s candidate is 39,168 bytes.
 - On mf-long the predicted length is 611 frames where the official code gives 610.
 - Muse's RTFx is measured only on short sentences at int8 (above); a long text at each precision is not. From the
   1.5-CPU runs and Muse's slower threads, v5-Small-MF is expected near 0.74 at f32 and 1.4 at int8.
-- Loading on Muse took 5 to 14 s with 0.1.0. How much of it was packing, which is three times faster since, and how
-  much was the disk is not measured there; nor why one `say` took 14 s where a worker was ready in 5.2 s.
+- On Muse a load from disk still takes about 6 s, and the first request after it spends about 1.2 s more in the text
+  stage. That stage probably reads the text encoders' embedding rows from the file, which `release()` let the system
+  drop; not checked. Why one `say` of 0.1.0 took 14 s where a worker was ready in 5.2 s is not known.
 
 ## Code
 

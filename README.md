@@ -105,7 +105,7 @@ Muse の VM は 4 vCPU ですが、実際に使える CPU は1.5個分ほどで�
 - 速さを優先するなら `--precision int8` を付けてください。
 - VM が入れ替わると `/home/hatch` の外のファイルは消えます。voice file と作った音声は `/home/hatch` の下に置いてください。irodori-cpu とモデルはもともとこの下に入ります。
 - エージェントが作業を終えると、裏で動いているプロセスが止まることがあります。`worker` を動かし続けず、1回の依頼の中で読み終えるようにしてください。
-- `say` は呼ぶたびにモデルを読み込むので、Muse では1回に5〜14秒ほど余計にかかります。何文も読むときは、skill の `read-aloud.py` でまとめて読むと速く済みます。
+- `say` は呼ぶたびにモデルを読み込むので、Muse では1回に2〜6秒ほど余計にかかります。何文も読むときは、skill の `read-aloud.py` でまとめて読むと速く済みます。
 
 ```sh
 irodori-cpu say irodori-tts-v5-mf --voice none --threads 2 --precision int8 \

@@ -98,7 +98,8 @@ With a recording's voice, `--voice /home/hatch/me.voice.gguf` in place of `--voi
 - `--instructions "明るく元気な話し方"` sets the way of speaking, `--speed 1.2` the pace, `--seed N` the take.
   v5's tags go into the text: `[笑い]明日は晴れです。`
 - One request speaks at most 60 s of speech.
-- Each `say` loads the model again, which took 5 to 14 s on Muse. For more than one sentence in one go, use step 6,
+- Each `say` loads the model again: on Muse about 2 s when the file was read recently, and about 6 s from disk. For
+  more than one sentence in one go, use step 6,
   which loads it once.
 - `say` prints the seconds of speech it made; tell the user where the file is and how long it is.
 

@@ -105,7 +105,7 @@ Muse's VM has 4 vCPUs, but only about 1.5 CPUs of them can be used, and about 5.
 - For speed, give `--precision int8`.
 - When the VM is replaced, the files outside `/home/hatch` are gone. Keep voice files and the speech you make under `/home/hatch`; irodori-cpu and the models go there already.
 - Once the agent finishes its work, processes running in the background may stop. Do not keep a `worker` running; finish the reading within one request.
-- Each `say` loads the model again, which takes 5 to 14 s more on Muse. For several sentences, the skill's `read-aloud.py` reads them in one go, faster.
+- Each `say` loads the model again, which takes 2 to 6 s more on Muse. For several sentences, the skill's `read-aloud.py` reads them in one go, faster.
 
 ```sh
 irodori-cpu say irodori-tts-v5-mf --voice none --threads 2 --precision int8 \
