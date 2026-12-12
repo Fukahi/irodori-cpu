@@ -102,7 +102,7 @@ Build with `cmake -B build && cmake --build build -j`.
 - At start the CPU is read with cpuid, the kernels are chosen, and the choice is logged. A CPU without the x86 set runs
   the plain kernels, and says so.
 
-### Muse's VM (measured 2026-11-02 to 2026-12-10)
+### Muse's VM (measured 2026-11-02 to 2026-12-12)
 
 - KVM (cloud-hypervisor) with a systemd-nspawn container, Ubuntu 24.04, 4 vCPU, 7.8 GiB, no GPU.
 - The host changes when the VM is replaced: AMD EPYC 9D25 (Zen 5) or Intel Xeon Platinum 8321HC (Cooper Lake,
@@ -115,6 +115,11 @@ Build with `cmake -B build && cmake --build build -j`.
 - One process got 5,888 MiB before the OOM killer stopped it, with swap unused; plan for 5.5 GiB in all processes.
 - Only `/home/hatch` (150 GB) survives a replacement; `/tmp` and running processes do not, so a run writes each sentence
   there and continues from them when started again.
+- Measured by an agent on Muse (2026-12-12, irodori-cpu 0.1.0, the host and the options not recorded, short sentences
+  of about 1.9 s): one `say` of v5-Small-MF took 16.5 s, about 14 s of it loading; a worker was ready
+  in 5.2 s, and in 7.2 s on a VM just replaced. v5-Small-MF ran at RTFx 0.82 in the voice `none` (the first request's
+  text stage 0.83 s) and 1.18 with a voice file; v5-Small with a voice caption at 0.16, 4.2 s of it the text stage,
+  which packs the caption encoder on the first caption.
 - Not yet confirmed: once the agent ends its turn, a process left running in the background (`nohup ... &`) stops
   within minutes, and the next turn may run on another VM. One `say` ends within the turn; a worker kept for later
   turns may not live to them.
@@ -278,13 +283,48 @@ product's input is rounded or quantized once, so the products gain less than the
 codec's snakes take the same time at every precision. Run alternately with cf00caf's worker, before the precisions, f32 is
 1.5% slower (RTFx 2.18 against 2.22 on v5-Small-MF, sampling and codec alike); the cause is not yet found.
 
+### Load
+
+Loading packs every weight for the kernels; the files are mapped and read as they are packed. On the development
+machine under `CPUQuota=150%` with 2 threads, the file in the page cache, a short `say` alternately with the previous
+build (2026-12-12, 3 rounds each within 0.03 s, steal 0%): before, packing ran on one thread and converted half
+precision a value per call, which perf put at about half of a short request's time; after, the tiles are packed on
+every thread and converted 16 at a time. The audio and voice files came out equal byte for byte at every precision.
+
+| Load | Before | After |
+|---|---|---|
+| v5-Small-MF, Q8_0 file, int8 | 1.58 s | 0.55 s |
+| v5-Small-MF, Q8_0 file, f32 | 2.26 s | 0.74 s |
+| v5-Small-MF, F16 file, f32 | 1.52 s | 0.96 s |
+| v5-Small, packing the caption encoder on the first caption | 0.73 s | 0.23 s |
+
+From disk, the page cache dropped, a Q8_0 load took 4.55 s before and after: the disk (about 370 MB/s) sets the
+pace, and `madvise(MADV_WILLNEED)` over the file gained nothing, so it was not kept.
+
+### Voices from a caption
+
+v5-Small with a voice caption at int8, five seeds each, the sentence of `skills/irodori-cpu/scripts/candidates.py`
+(12.04 s of speech whatever the seed, since the length is predicted from the text and caption alone), on the
+development machine (2026-12-12): the median F0 and spectral centroid of the voiced frames, a rough measure.
+
+| Caption | Median F0 | Spectral centroid |
+|---|---|---|
+| 落ち着いた低い男性の声 | 105 to 122 Hz | 1,119 to 1,739 Hz |
+| 明るく若い女性の声 | 233 to 258 Hz | 1,184 to 1,436 Hz |
+| none (v5-Small-MF) | 170 to 224 Hz | 1,307 to 1,798 Hz |
+
+The caption sets the kind of voice, and the seed moves its pitch by about 15% and its timbre, so candidates differ
+within the caption. A voice file from one 12.04 s candidate is 39,168 bytes.
+
 ### Open questions
 
 - f32 became 1.5% slower than cf00caf during the cleanup before the precisions (above); the cause is not found.
 - int8's products run at 29 to 46% of vpdpbusd's peak, bf16's at 43 to 66% of vdpbf16ps's (above).
 - On mf-long the predicted length is 611 frames where the official code gives 610.
-- Muse's own RTFx at each precision is not measured yet; from the 1.5-CPU runs and Muse's slower threads it is
-  expected near 0.74 at f32 and 1.4 at int8 for v5-Small-MF.
+- Muse's RTFx is measured only on short sentences at int8 (above); a long text at each precision is not. From the
+  1.5-CPU runs and Muse's slower threads, v5-Small-MF is expected near 0.74 at f32 and 1.4 at int8.
+- Loading on Muse took 5 to 14 s with 0.1.0. How much of it was packing, which is three times faster since, and how
+  much was the disk is not measured there; nor why one `say` took 14 s where a worker was ready in 5.2 s.
 
 ## Code
 
