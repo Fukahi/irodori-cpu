@@ -1,0 +1,87 @@
+name: build
+
+# Every push and pull request builds the Linux x64 archive a release publishes and runs the checks that need no model;
+# a tag v* publishes it. The binary is built on the oldest Ubuntu GitHub hosts, with libstdc++ and libgcc linked in, so
+# that it needs nothing but a glibc as old as GLIBC_FLOOR.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    env:
+      GLIBC_FLOOR: '2.34'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DIRODORI_STATIC_RUNTIME=ON
+          cmake --build build -j4
+      - name: Check
+        run: |
+          build/irodori-cpu --version
+          build/irodori-cpu --help > /dev/null
+          # The plain kernels against this host's AVX-512 ones, where it has them; no model is read.
+          build/kernels-check
+      # The binary needs no glibc newer than the floor and no shared library but glibc's.
+      - name: Check what the binary needs
+        run: |
+          newest=$(objdump -T build/irodori-cpu | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -Vu | tail -1)
+          if [ "$(printf '%s\n' "$newest" "$GLIBC_FLOOR" | sort -V | tail -1)" != "$GLIBC_FLOOR" ]; then
+            echo "::error::irodori-cpu needs glibc $newest, newer than the $GLIBC_FLOOR it must run on."
+            exit 1
+          fi
+          for library in $(readelf -d build/irodori-cpu | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p'); do
+            case "$library" in
+              libc.so.*|libm.so.*|ld-linux-x86-64.so.*) ;;
+              *) echo "::error::irodori-cpu needs $library, which a release does not carry."; exit 1 ;;
+            esac
+          done
+          echo "glibc $newest"
+      - name: Pack
+        run: |
+          version=$(build/irodori-cpu --version | cut -d' ' -f2)
+          dir=irodori-cpu-$version-linux-x64
+          mkdir -p "dist/$dir"
+          cp build/irodori-cpu LICENSE README.md README.en.md "dist/$dir/"
+          tar -C dist -czf "dist/$dir.tar.gz" "$dir"
+          rm -r "dist/$dir"
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS && cat SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x64
+          path: dist/
+          retention-days: 7
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      # A tag that names another version than CMakeLists.txt's would publish a binary whose --version says otherwise.
+      - name: Check the tag against the version
+        run: |
+          version=$(sed -n 's/^project(irodori-cpu VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME does not match CMakeLists.txt's version $version."
+            exit 1
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-x64
+          path: dist
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/SHA256SUMS --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
+            --notes "irodori-cpu for Linux x64 (glibc 2.34 or later), Irodori-TTS v5-Small and v5-Small-MF on the CPU. install.sh installs it."
