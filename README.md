@@ -25,6 +25,18 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-green?style=flat-square" alt="Apache License 2.0"></a>
 </p>
 
+> [!NOTE]
+> **このリポジトリは [nyosegawa/irodori-cpu](https://github.com/nyosegawa/irodori-cpu) のフォークです。** ARM64(Android の Termux、ARM Linux)向けに NEON の計算カーネルを足し、スマホの CPU だけで動くようにしました。本体の設計と実装は本家のものです。変更点は [arm64-neon ブランチの差分](https://github.com/nyosegawa/irodori-cpu/compare/main...Fukahi:irodori-cpu:arm64-neon)にあります。
+>
+> Pixel 8a(Tensor G3、4スレッド、`--precision int8`)で v5-Small-MF が動きます。3.7秒の音声を、起動込みで約10秒で作ります。Termux では次のとおりにビルドします(下の `install.sh` は本家の版を入れるので、ARM ではソースからビルドしてください)。
+>
+> ```sh
+> pkg install git clang cmake ninja
+> git clone https://github.com/Fukahi/irodori-cpu && cd irodori-cpu
+> cmake -S . -B build/arm -G Ninja && cmake --build build/arm --target irodori-cpu -j2
+> build/arm/irodori-cpu say irodori-tts-v5-mf --precision int8 --threads 4 --voice none --text 'こんにちは。' -o out.wav
+> ```
+
 irodori-cpu は、日本語の音声合成モデル [Irodori-TTS](https://github.com/Aratako/Irodori-TTS) の v5-Small と v5-Small-MF を GPU のないコンピュータで動かします。参照音声の声で読み上げるほか、声や話し方を言葉で指定することもできます。
 
 - **CPU だけで速く動きます。** 4 vCPU の AMD EPYC では、v5-Small-MF が1秒で2.2秒分の音声を作ります。speech.cpp を CPU で動かした場合の5.8倍です。`--precision int8` にすると4.0秒分になります。

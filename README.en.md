@@ -25,6 +25,18 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-green?style=flat-square" alt="Apache License 2.0"></a>
 </p>
 
+> [!NOTE]
+> **This is a fork of [nyosegawa/irodori-cpu](https://github.com/nyosegawa/irodori-cpu).** It adds NEON kernels for ARM64 (Termux on Android, ARM Linux) so it runs on a phone's CPU. The design and implementation are upstream's; the changes are in [the arm64-neon diff](https://github.com/nyosegawa/irodori-cpu/compare/main...Fukahi:irodori-cpu:arm64-neon).
+>
+> On a Pixel 8a (Tensor G3, 4 threads, `--precision int8`) v5-Small-MF makes 3.7 s of speech in about 10 s including startup. Build from source in Termux (`install.sh` below installs the upstream build):
+>
+> ```sh
+> pkg install git clang cmake ninja
+> git clone https://github.com/Fukahi/irodori-cpu && cd irodori-cpu
+> cmake -S . -B build/arm -G Ninja && cmake --build build/arm --target irodori-cpu -j2
+> build/arm/irodori-cpu say irodori-tts-v5-mf --precision int8 --threads 4 --voice none --text 'Hello.' -o out.wav
+> ```
+
 irodori-cpu runs v5-Small and v5-Small-MF of [Irodori-TTS](https://github.com/Aratako/Irodori-TTS), a Japanese speech synthesis model, on computers without a GPU. It speaks in the voice of a reference recording, or in a voice and a way of speaking described in words.
 
 - **Fast on the CPU alone.** On a 4-vCPU AMD EPYC, v5-Small-MF makes 2.2 seconds of speech a second, 5.8 times speech.cpp on the CPU. With `--precision int8` it makes 4.0.
