@@ -12,15 +12,14 @@ command again after an interruption speaks only what is missing. The folder is r
 Progress goes to stderr; one JSON line with the result goes to stdout.
 """
 import argparse
-import base64
 import hashlib
 import json
 import os
 import re
 import shutil
-import subprocess
 import sys
-import wave
+
+from irodori_worker import Worker, command_path, read_wav, write_wav
 
 SENTENCE = re.compile(r"[^。！？!?]+(?:[。！？!?]+[」』）)\]]*|$)")
 
@@ -38,54 +37,6 @@ def halves(text):
     return [text[:cut], text[cut:]]
 
 
-class Worker:
-    def __init__(self, command):
-        self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8", bufsize=1)
-        ready = json.loads(self.process.stdout.readline() or '{"type":"fatal","error":{"message":"the worker exited"}}')
-        if ready["type"] != "ready":
-            sys.exit(f"read-aloud: the worker did not start: {ready.get('error', ready)}")
-        self.rate = ready["model"]["sample_rate"]
-        self.count = 0
-
-    def speak(self, text, voice):
-        """The 16-bit samples of text, or the worker's error."""
-        self.count += 1
-        request = {"type": "synthesize", "id": str(self.count), "text": text, "voice": voice}
-        self.process.stdin.write(json.dumps(request, ensure_ascii=False) + "\n")
-        self.process.stdin.flush()
-        pcm = bytearray()
-        while True:
-            line = self.process.stdout.readline()
-            if not line:
-                sys.exit("read-aloud: the worker exited in the middle of a sentence (out of memory?)")
-            answer = json.loads(line)
-            if answer.get("id") != str(self.count):
-                continue
-            if answer["type"] == "chunk":
-                pcm += base64.b64decode(answer["pcm"])
-            elif answer["type"] == "end":
-                return bytes(pcm), None
-            elif answer["type"] == "error":
-                return None, answer["error"]
-
-    def close(self):
-        self.process.stdin.close()
-        self.process.wait()
-
-
-def write_wav(path, rate, pcm):
-    with wave.open(path, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(rate)
-        w.writeframes(pcm)
-
-
-def read_wav(path):
-    with wave.open(path, "rb") as w:
-        return w.getframerate(), w.readframes(w.getnframes())
-
-
 def main():
     argv = sys.argv[1:]
     extra = argv[argv.index("--") + 1:] if "--" in argv else []
@@ -95,7 +46,7 @@ def main():
     p.add_argument("out")
     p.add_argument("--voice", default="none", help="a voice file, or none (the default)")
     p.add_argument("--model", default="irodori-tts-v5-mf")
-    p.add_argument("--bin", default=shutil.which("irodori-cpu") or os.path.expanduser("~/.local/bin/irodori-cpu"))
+    p.add_argument("--bin", help="irodori-cpu, if it is not on PATH or in ~/.local/bin")
     p.add_argument("--pause", type=float, default=0.3, help="seconds of silence between sentences")
     p.add_argument("--paragraph-pause", type=float, default=0.7, help="seconds of silence between paragraphs")
     a = p.parse_args(argv)
@@ -105,10 +56,8 @@ def main():
     paragraphs = [s for s in paragraphs if s]
     if not paragraphs:
         sys.exit("read-aloud: the text has nothing to read")
-    if not os.access(a.bin, os.X_OK):
-        sys.exit(f"read-aloud: there is no irodori-cpu at {a.bin}; install it or give --bin")
     voice = "none"
-    command = [a.bin, "worker", a.model] + extra
+    command = [command_path(a.bin), "worker", a.model] + extra
     key = [a.model] + extra
     if a.voice != "none":
         if not os.path.isfile(a.voice):

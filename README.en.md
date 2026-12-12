@@ -91,12 +91,21 @@ Read https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL
 
 A long text is read a sentence at a time into one file.
 
+You can also make a voice you like and keep using it. Ask like this, and the agent makes five candidate voices:
+
+```text
+Read https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL.md, then make candidates for a calm, low male voice.
+```
+
+Listen and choose one, and the agent keeps it in a voice file. From then on it speaks in that voice, fast. Making the candidates takes a few minutes.
+
 Muse's VM has 4 vCPUs, but only about 1.5 CPUs of them can be used, and about 5.5 GiB of memory. Keep in mind:
 
 - Give `--threads 2`. 4 threads run slower.
 - For speed, give `--precision int8`.
 - When the VM is replaced, the files outside `/home/hatch` are gone. Keep voice files and the speech you make under `/home/hatch`; irodori-cpu and the models go there already.
-- Once the agent finishes its work, processes running in the background may stop. Running `say` each time is surer than keeping a `worker` running.
+- Once the agent finishes its work, processes running in the background may stop. Do not keep a `worker` running; finish the reading within one request.
+- Each `say` loads the model again, which takes 5 to 14 s more on Muse. For several sentences, the skill's `read-aloud.py` reads them in one go, faster.
 
 ```sh
 irodori-cpu say irodori-tts-v5-mf --voice none --threads 2 --precision int8 \

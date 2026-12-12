@@ -91,12 +91,21 @@ https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL.md �
 
 長い文章も、1文ずつ読んで1つのファイルにまとめます。
 
+気に入った声を作って、ずっと使うこともできます。次のように頼むと、エージェントが声の候補を5つ作ります。
+
+```text
+https://github.com/nyosegawa/irodori-cpu/blob/main/skills/irodori-cpu/SKILL.md を読んで、落ち着いた低い男性の声の候補を作って。
+```
+
+候補を聴いて1つ選ぶと、エージェントがその声を voice file にします。そのあとは、その声で速く読み上げられます。候補づくりには数分かかります。
+
 Muse の VM は 4 vCPU ですが、実際に使える CPU は1.5個分ほどです。メモリは5.5 GiB ほどです。次の点に気をつけてください。
 
 - `--threads 2` を付けてください。4スレッドではかえって遅くなります。
 - 速さを優先するなら `--precision int8` を付けてください。
 - VM が入れ替わると `/home/hatch` の外のファイルは消えます。voice file と作った音声は `/home/hatch` の下に置いてください。irodori-cpu とモデルはもともとこの下に入ります。
-- エージェントが作業を終えると、裏で動いているプロセスが止まることがあります。`worker` を動かし続けるより、そのつど `say` を使うほうが確実です。
+- エージェントが作業を終えると、裏で動いているプロセスが止まることがあります。`worker` を動かし続けず、1回の依頼の中で読み終えるようにしてください。
+- `say` は呼ぶたびにモデルを読み込むので、Muse では1回に5〜14秒ほど余計にかかります。何文も読むときは、skill の `read-aloud.py` でまとめて読むと速く済みます。
 
 ```sh
 irodori-cpu say irodori-tts-v5-mf --voice none --threads 2 --precision int8 \
